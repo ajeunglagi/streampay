@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamPay — Payroll Streaming + Vesting on Aevum</title>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; color: #1a1a1a; background: #f7f7f5; line-height: 1.5; }
+  header { background: #111827; color: #fff; padding: 24px 20px; }
+  header h1 { margin: 0 0 6px; font-size: 1.5rem; }
+  header p { margin: 4px 0; color: #d1d5db; }
+  .badge { display: inline-block; background: #059669; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 0.85rem; margin-right: 6px; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px; }
+  section { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  h3 { margin: 16px 0 8px; font-size: 1rem; }
+  label { display: block; font-size: 0.9rem; margin: 8px 0 3px; color: #374151; }
+  input { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; }
+  input[type="datetime-local"] { width: auto; }
+  button { background: #111827; color: #fff; border: none; border-radius: 6px; padding: 9px 16px; font-size: 0.95rem; cursor: pointer; margin-top: 10px; }
+  button:disabled { background: #9ca3af; cursor: wait; }
+  button.secondary { background: #e5e7eb; color: #111827; }
+  button.danger { background: #b91c1c; }
+  button + button { margin-left: 8px; }
+  .note { background: #fef9c3; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: 0.92rem; margin-bottom: 18px; }
+  .status { margin-top: 10px; font-size: 0.92rem; min-height: 1.2em; }
+  .status.error { color: #b91c1c; }
+  .status.ok { color: #047857; }
+  .result { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 0.92rem; word-break: break-word; }
+  .result p { margin: 4px 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88rem; }
+  .addr-list { font-size: 0.92rem; }
+  .addr-list p { margin: 4px 0; }
+  .progress { height: 12px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+  .progress > div { height: 100%; background: #059669; width: 0%; }
+  .muted { color: #6b7280; font-size: 0.9rem; }
+  a { color: #2563eb; }
+  footer { text-align: center; color: #6b7280; font-size: 0.85rem; padding: 10px 0 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>StreamPay — Payroll Streaming + Vesting on Aevum</h1>
+  <p><span class="badge">Aevum testnet</span> Chain ID 44005 &middot; RPC https://rpc-test.qday.info</p>
+  <p class="addr-list">
+    tUSD8: <a class="mono" href="https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483" target="_blank" rel="noopener">0x456569838f1d43009A91ebA4263147Afd7233483</a><br>
+    PayeeRegistry: <a class="mono" href="https://explorer-test.qday.info/address/0x8B9ab43DFBb7C3d81ef394BaCd04b069dc495ef6" target="_blank" rel="noopener">0x8B9ab43DFBb7C3d81ef394BaCd04b069dc495ef6</a><br>
+    StreamPayroll: <a class="mono" href="https://explorer-test.qday.info/address/0x94Bf91201be38b6f8679feBE46da1cE44197Eced" target="_blank" rel="noopener">0x94Bf91201be38b6f8679feBE46da1cE44197Eced</a><br>
+    MilestoneVesting: <a class="mono" href="https://explorer-test.qday.info/address/0x211f90F0CF3c8c6C71844C88d62Fd13438eb95c8" target="_blank" rel="noopener">0x211f90F0CF3c8c6C71844C88d62Fd13438eb95c8</a>
+  </p>
+</header>
+
+<main>
+  <div class="note">
+    <strong>Need test tokens?</strong> Get 5 tQDAY (gas) per claim at
+    <a href="https://faucet.qday.info" target="_blank" rel="noopener">faucet.qday.info</a>,
+    and 1 tQDAY + 5 tUSD8 with <code>/faucet</code> in the <strong>#faucet</strong> channel on
+    the Aevum Discord. You need tQDAY for gas and tUSD8 to fund streams and vesting plans.
+  </div>
+
+  <section id="wallet-section">
+    <h2>Wallet</h2>
+    <div id="no-wallet" class="muted" style="display:none">
+      No wallet detected. You can still browse streams and vesting plans below in read-only mode
+      (reads go through the public Aevum testnet RPC). Install MetaMask or another EVM wallet to
+      create streams and plans.
+    </div>
+    <div id="wallet-controls">
+      <button id="btn-connect">Connect wallet</button>
+      <button id="btn-add-chain" class="secondary">Add Aevum testnet to wallet</button>
+    </div>
+    <div id="wallet-info" class="result" style="display:none">
+      <p>Address: <span class="mono" id="wallet-address"></span></p>
+      <p>tQDAY balance: <span id="wallet-tqday"></span></p>
+      <p>tUSD8 balance: <span id="wallet-tusd8"></span></p>
+    </div>
+    <div id="wallet-status" class="status"></div>
+  </section>
+
+  <section id="payee-section">
+    <h2>Payees — Confirmation of Payee</h2>
+    <p class="muted">A stream can only be created for a payee confirmed here. Confirming a name + address pair
+    on-chain means the first payment can never go to a mistyped address.</p>
+    <h3>Confirm a payee</h3>
+    <label for="payee-address">Payee address</label>
+    <input id="payee-address" type="text" placeholder="0x..." autocomplete="off">
+    <label for="payee-name">Payee name</label>
+    <input id="payee-name" type="text" placeholder="e.g. Alice — designer" autocomplete="off">
+    <button id="btn-confirm-payee">Confirm payee</button>
+    <div id="payee-confirm-status" class="status"></div>
+
+    <h3>Look up a payee</h3>
+    <label for="payee-lookup-address">Payee address</label>
+    <input id="payee-lookup-address" type="text" placeholder="0x..." autocomplete="off">
+    <button id="btn-lookup-payee" class="secondary">Look up</button>
+    <button id="btn-revoke-payee" class="danger">Revoke (only if you registered them)</button>
+    <div id="payee-lookup-result" class="result" style="display:none"></div>
+    <div id="payee-lookup-status" class="status"></div>
+  </section>
+
+  <section id="stream-section">
+    <h2>Streams — per-second salary</h2>
+    <p class="muted">The employer funds the full stream up front (rate &times; duration). Salary accrues
+    every second; the payee claims it any time. The employer can top up (extends the stream) or cancel
+    (unaccrued funds return to the employer).</p>
+    <h3>Create a stream</h3>
+    <label for="stream-payee">Payee address (must be confirmed above)</label>
+    <input id="stream-payee" type="text" placeholder="0x..." autocomplete="off">
+    <label for="stream-rate">Rate (tUSD8 per second)</label>
+    <input id="stream-rate" type="text" inputmode="decimal" placeholder="e.g. 0.001" autocomplete="off">
+    <label for="stream-duration">Duration (seconds)</label>
+    <input id="stream-duration" type="text" inputmode="numeric" placeholder="e.g. 3600" autocomplete="off">
+    <p class="muted">Deposit: <span id="stream-deposit-preview">—</span> tUSD8. Creating a stream first approves
+    exactly this deposit to StreamPayroll, then creates the stream.</p>
+    <button id="btn-create-stream">Create stream</button>
+    <div id="stream-create-status" class="status"></div>
+
+    <h3>View a stream</h3>
+    <label for="stream-id">Stream ID</label>
+    <input id="stream-id" type="text" inputmode="numeric" placeholder="e.g. 0" autocomplete="off">
+    <button id="btn-lookup-stream" class="secondary">View stream</button>
+    <div id="stream-result" class="result" style="display:none"></div>
+    <div id="stream-status" class="status"></div>
+    <div id="stream-actions" style="display:none">
+      <label for="topup-amount">Top-up amount (tUSD8 — must be a whole multiple of the stream rate)</label>
+      <input id="topup-amount" type="text" inputmode="decimal" placeholder="e.g. 1" autocomplete="off">
+      <button id="btn-claim">Claim (payee only)</button>
+      <button id="btn-topup">Top up (employer only)</button>
+      <button id="btn-cancel" class="danger">Cancel (employer only)</button>
+      <div id="stream-action-status" class="status"></div>
+    </div>
+  </section>
+
+  <section id="vesting-section">
+    <h2>Vesting — milestone-based release</h2>
+    <p class="muted">The employer defines milestones (description + amount + deadline) and funds the plan in full.
+    A designated verifier marks a milestone complete and its funds release to the beneficiary immediately.
+    A milestone that misses its deadline can be refunded to the employer.</p>
+    <h3>Create a plan</h3>
+    <label for="plan-beneficiary">Beneficiary address</label>
+    <input id="plan-beneficiary" type="text" placeholder="0x..." autocomplete="off">
+    <label for="plan-verifier">Verifier address</label>
+    <input id="plan-verifier" type="text" placeholder="0x..." autocomplete="off">
+    <button id="btn-create-plan">Create plan</button>
+    <div id="plan-create-status" class="status"></div>
+
+    <h3>Add a milestone</h3>
+    <label for="milestone-plan-id">Plan ID</label>
+    <input id="milestone-plan-id" type="text" inputmode="numeric" placeholder="e.g. 0" autocomplete="off">
+    <label for="milestone-desc">Description</label>
+    <input id="milestone-desc" type="text" placeholder="e.g. Deliver MVP" autocomplete="off">
+    <label for="milestone-amount">Amount (tUSD8)</label>
+    <input id="milestone-amount" type="text" inputmode="decimal" placeholder="e.g. 5" autocomplete="off">
+    <label for="milestone-deadline">Deadline</label>
+    <input id="milestone-deadline" type="datetime-local">
+    <p class="muted">The deadline must be in the future, and milestones can only be added before the plan is funded.</p>
+    <button id="btn-add-milestone">Add milestone</button>
+    <div id="milestone-add-status" class="status"></div>
+
+    <h3>Fund a plan</h3>
+    <label for="fund-plan-id">Plan ID</label>
+    <input id="fund-plan-id" type="text" inputmode="numeric" placeholder="e.g. 0" autocomplete="off">
+    <p class="muted">Funding approves the plan's exact total amount to MilestoneVesting first, then funds it.
+    Only the employer who created the plan can fund it.</p>
+    <button id="btn-fund-plan">Fund plan</button>
+    <div id="fund-status" class="status"></div>
+
+    <h3>View a milestone</h3>
+    <label for="lookup-plan-id">Plan ID</label>
+    <input id="lookup-plan-id" type="text" inputmode="numeric" placeholder="e.g. 0" autocomplete="off">
+    <label for="lookup-milestone-id">Milestone ID</label>
+    <input id="lookup-milestone-id" type="text" inputmode="numeric" placeholder="e.g. 0" autocomplete="off">
+    <button id="btn-lookup-milestone" class="secondary">View milestone</button>
+    <div id="milestone-result" class="result" style="display:none"></div>
+    <div id="milestone-status" class="status"></div>
+    <div id="milestone-actions" style="display:none">
+      <button id="btn-complete-milestone">Complete (verifier only)</button>
+      <button id="btn-refund-milestone" class="danger">Refund expired (employer only, after deadline)</button>
+      <div id="milestone-action-status" class="status"></div>
+    </div>
+  </section>
+</main>
+<footer>StreamPay — Aevum Builder Challenge #1 demo. All data is read live from Aevum testnet (chain 44005).</footer>
+<script src="app.js"></script>
+</body>
+</html>
