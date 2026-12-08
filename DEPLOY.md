@@ -16,7 +16,9 @@
 - Verified 8 Dec 11:0x WIB via `cast code`: all three addresses hold code (3283 / 6437 / 8163 bytes).
 
 ## Still to do before the 11 Dec 15:00 WIB deadline
-- Live demo app (frontend) + demo video (mandatory for submission) + public GitHub repo + DoraHacks form. Demo can use the deployer's 5 tUSD8 for a live stream demo.
+- ✅ Live demo app: static frontend in `docs/` (built 8 Dec, verified: `node --check`, local serve, cast read-only calls match deployed contracts) — **live at https://ajeunglagi.github.io/streampay/** (GitHub Pages, source `/docs` on `main`).
+- ✅ Public GitHub repo: https://github.com/ajeunglagi/streampay (pushed 8 Dec, commit 89759cf).
+- Demo video (mandatory for submission) + DoraHacks submission form. Video upload to YouTube/Loom likely needs Ayah.
 
 ## Verified chain facts (5 Dec 2026, cast probes)
 - `cast chain-id --rpc-url https://rpc-test.qday.info` → **44005**

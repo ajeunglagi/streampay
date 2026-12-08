@@ -3,6 +3,19 @@
 Entry for the **Aevum Builder Challenge #1 (QDay)** on DoraHacks — track **Payroll and Vesting**.
 Deadline: **11 Dec 2026 15:00 WIB**. Demo Day 15 Dec, winners 17 Dec.
 
+**Live demo:** https://ajeunglagi.github.io/streampay/ (static frontend in `docs/`, connects to the deployed contracts on Aevum testnet — bring tQDAY for gas + tUSD8 from the faucet, see below).
+
+## Deployed contracts (Aevum testnet, chain 44005) — 8 Dec 2026
+
+| Contract | Address |
+|---|---|
+| PayeeRegistry | `0x8B9ab43DFBb7C3d81ef394BaCd04b069dc495ef6` |
+| StreamPayroll | `0x94Bf91201be38b6f8679feBE46da1cE44197Eced` |
+| MilestoneVesting | `0x211f90F0CF3c8c6C71844C88d62Fd13438eb95c8` |
+| tUSD8 (existing) | `0x456569838f1d43009A91ebA4263147Afd7233483` |
+
+Full deploy record (tx hashes, verification): `DEPLOY.md`.
+
 Salary streaming in tUSD8 for human–agent teams: an employer funds a stream,
 pay flows per second, the payee claims anytime. A Confirmation-of-Payee registry
 blocks the first payment to a mistyped address, and milestone vesting releases
@@ -47,6 +60,7 @@ Deployed addresses + tx hashes: see `DEPLOY.md`.
 - `src/` — the three contracts + minimal `IERC20` interface
 - `test/` — forge test suites + `MockToken.sol` (6-decimal tUSD8 mock, tests only)
 - `script/` — Foundry deploy script
+- `docs/` — static live demo frontend (GitHub Pages serves this folder)
 - `DEPLOY.md` — testnet deployment record
 
 ## License
